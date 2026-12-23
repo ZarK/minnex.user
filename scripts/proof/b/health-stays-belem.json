@@ -1,0 +1,23 @@
+{
+  "scope": "health.stays",
+  "partition": "2025-05-03",
+  "generation": 7,
+  "claims": [
+    {
+      "key": "workout:2025-05-03T10:02:00Z",
+      "kind": "stay",
+      "confidence": 0.85,
+      "method": "rule:workout-stay/1",
+      "generation": 7,
+      "seen": { "first": "2025-05-03T10:02:00Z", "last": "2025-05-03T10:41:00Z" },
+      "fields": {
+        "arrival": "2025-05-03T10:02:00Z",
+        "departure": "2025-05-03T10:41:00Z",
+        "location": { "lat": 38.6921, "lon": -9.2152, "radiusM": 250 },
+        "name": "Walk along the river, Belém",
+        "timeZone": "Europe/Lisbon"
+      },
+      "sources": [{ "app": "health", "kind": "workout", "id": "wo_20250503_1002" }]
+    }
+  ]
+}

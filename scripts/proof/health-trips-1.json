@@ -1,0 +1,22 @@
+{
+  "scope": "health.trips",
+  "generation": 1,
+  "claims": [
+    {
+      "key": "workout-2025-05-06-run",
+      "kind": "trip",
+      "confidence": 0.6,
+      "method": "rule:workout-away-from-home/1",
+      "generation": 1,
+      "seen": { "first": "2025-05-06T07:02:00Z", "last": "2025-05-06T07:58:00Z" },
+      "fields": {
+        "title": "Run in Sintra",
+        "firstDay": "2025-05-06",
+        "lastDay": "2025-05-06",
+        "destinations": [{ "name": "Sintra", "town": "Sintra", "country": "PT", "location": { "lat": 38.7976, "lon": -9.3904, "radiusM": 3000 } }],
+        "countries": ["PT"]
+      },
+      "sources": [{ "app": "health", "kind": "workout", "id": "workout-0412" }]
+    }
+  ]
+}

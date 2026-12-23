@@ -1,0 +1,21 @@
+{
+  "scope": "photos.stays",
+  "generation": 1,
+  "claims": [
+    {
+      "key": "stay-2025-05-03-alfama",
+      "kind": "stay",
+      "confidence": 0.85,
+      "method": "rule:stay-from-positions/1",
+      "generation": 1,
+      "fields": {
+        "arrival": "2025-05-03T14:05:00Z",
+        "departure": "2025-05-07T08:30:00Z",
+        "location": { "lat": 38.7115, "lon": -9.1300, "radiusM": 120 },
+        "name": "Hotel in Alfama",
+        "timeZone": "Europe/Lisbon"
+      },
+      "sources": [{ "app": "photos", "kind": "stay", "id": "stay-5520" }]
+    }
+  ]
+}

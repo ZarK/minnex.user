@@ -1,0 +1,73 @@
+{
+  "scope": "photos.trips",
+  "generation": 2,
+  "claims": [
+    {
+      "key": "trip-1842",
+      "kind": "trip",
+      "confidence": 0.92,
+      "method": "rule:trip-nearness/2",
+      "generation": 2,
+      "seen": {
+        "first": "2025-05-03T09:12:00Z",
+        "last": "2025-05-07T18:40:00Z"
+      },
+      "fields": {
+        "title": "Lisbon in May",
+        "firstDay": "2025-05-03",
+        "lastDay": "2025-05-07",
+        "destinations": [
+          {
+            "name": "Lisbon",
+            "town": "Lisbon",
+            "country": "PT",
+            "location": {
+              "lat": 38.7223,
+              "lon": -9.1393,
+              "radiusM": 8000
+            }
+          }
+        ],
+        "countries": [
+          "PT"
+        ]
+      },
+      "sources": [
+        {
+          "app": "photos",
+          "kind": "trip",
+          "id": "trip-1842"
+        }
+      ]
+    },
+    {
+      "key": "trip-1907",
+      "kind": "trip",
+      "confidence": 0.8,
+      "method": "rule:trip-nearness/2",
+      "generation": 2,
+      "fields": {
+        "title": "Bergen",
+        "firstDay": "2025-08-14",
+        "lastDay": "2025-08-16",
+        "destinations": [
+          {
+            "name": "Bergen",
+            "town": "Bergen",
+            "country": "NO"
+          }
+        ],
+        "countries": [
+          "NO"
+        ]
+      },
+      "sources": [
+        {
+          "app": "photos",
+          "kind": "trip",
+          "id": "trip-1907"
+        }
+      ]
+    }
+  ]
+}

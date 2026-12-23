@@ -1,0 +1,17 @@
+{
+  "allow": [
+    {
+      "rule": "personal-path",
+      "files": [
+        "README.md"
+      ]
+    },
+    {
+      "rule": "agent-tooling",
+      "files": [
+        "AGENTS.md",
+        ".qube/*/config.json"
+      ]
+    }
+  ]
+}

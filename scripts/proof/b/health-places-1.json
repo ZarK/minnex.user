@@ -1,0 +1,25 @@
+{
+  "scope": "health.places",
+  "generation": 7,
+  "claims": [
+    {
+      "key": "route-start:38.6935,-9.2060",
+      "kind": "place",
+      "confidence": 0.6,
+      "method": "rule:workout-place/1",
+      "generation": 7,
+      "seen": { "first": "2025-05-03T10:02:00Z", "last": "2025-05-04T07:05:00Z" },
+      "fields": {
+        "name": "Run start, Belém",
+        "type": "sport",
+        "location": { "lat": 38.6935, "lon": -9.206, "radiusM": 80 },
+        "town": "Lisbon",
+        "country": "PT"
+      },
+      "sources": [
+        { "app": "health", "kind": "workout", "id": "wo_20250503_1002" },
+        { "app": "health", "kind": "workout", "id": "wo_20250504_0705" }
+      ]
+    }
+  ]
+}

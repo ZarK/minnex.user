@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# No token permissions by default. Each job asks only for what it reads.
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Only pull request runs are cancelled: every push to main must finish, so each push range is checked.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    # The Minnex CI from minnex.core, pinned by commit SHA; its tools come from the same commit.
+    uses: ZarK/minnex.core/.github/workflows/reusable-ci.yml@d03a1d60d306486b8db48a7f81b37fa6b235f56a
+    permissions:
+      contents: read
+    with:
+      license: AGPL-3.0-or-later
+      stack: pnpm
+      build: pnpm build
+      typecheck: pnpm exec tsc -p tsconfig.json --noEmit
+      test: pnpm test
+      surfaces-app: user
+      surfaces-start: node dist/bin.js serve

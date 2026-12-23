@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.db
+*.db-wal
+*.db-shm
+.scratch/
+.cache/
+# QUBE: the repository policy (.qube/<tool>/config.json) is committed; checkout settings and run records are not.
+.qube/**
+!.qube/*/
+!.qube/*/config.json

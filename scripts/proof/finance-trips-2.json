@@ -1,0 +1,47 @@
+{
+  "scope": "finance.trips",
+  "generation": 2,
+  "claims": [
+    {
+      "key": "abroad:PT:2025-05",
+      "kind": "trip",
+      "confidence": 0.7,
+      "method": "rule:trip-from-payments-abroad/1",
+      "generation": 2,
+      "seen": {
+        "first": "2025-05-02T06:40:00Z",
+        "last": "2025-05-08T11:15:00Z"
+      },
+      "fields": {
+        "title": "Payments in Portugal",
+        "firstDay": "2025-05-02",
+        "lastDay": "2025-05-08",
+        "countries": [
+          "PT"
+        ]
+      },
+      "sources": [
+        {
+          "app": "finance",
+          "kind": "transaction",
+          "id": "txn-2025-05-02-airport-cafe"
+        },
+        {
+          "app": "finance",
+          "kind": "transaction",
+          "id": "txn-2025-05-04-tram-28"
+        },
+        {
+          "app": "finance",
+          "kind": "transaction",
+          "id": "txn-2025-05-06-sintra-train"
+        },
+        {
+          "app": "finance",
+          "kind": "transaction",
+          "id": "txn-2025-05-08-airport-shop"
+        }
+      ]
+    }
+  ]
+}

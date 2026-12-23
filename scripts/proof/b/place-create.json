@@ -1,0 +1,19 @@
+{
+  "corrections": [
+    {
+      "id": "cor_019a1b2c3d4e7f80a1b2c3d4e5f60718",
+      "op": "create",
+      "kind": "place",
+      "fields": {
+        "name": "Belém riverside",
+        "type": "area",
+        "location": { "lat": 38.6937, "lon": -9.2058, "radiusM": 150 },
+        "town": "Lisbon",
+        "country": "PT"
+      },
+      "sources": [{ "app": "photos", "kind": "place", "id": "place_51c0e2a4b6d84f1e9a3c7b5d2e0f6a48" }],
+      "app": "photos",
+      "createdAt": "2026-10-25T09:30:00Z"
+    }
+  ]
+}

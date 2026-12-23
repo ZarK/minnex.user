@@ -1,0 +1,16 @@
+{
+  "scope": "contacts.persons",
+  "generation": 42,
+  "claims": [
+    {
+      "key": "ct_alex_7",
+      "kind": "person",
+      "confidence": 1,
+      "method": "card:vcard/1",
+      "generation": 42,
+      "seen": { "first": "2026-10-24T09:00:00Z", "last": "2026-10-24T09:00:00Z" },
+      "fields": { "name": "Alex Example", "role": "owner", "contact": { "app": "contacts", "kind": "person", "id": "ct_alex_7" } },
+      "sources": [{ "app": "contacts", "kind": "person", "id": "ct_alex_7" }]
+    }
+  ]
+}
