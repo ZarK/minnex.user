@@ -5,6 +5,7 @@ ignoreScripts: true
 minimumReleaseAge: 20160
 minimumReleaseAgeExclude:
   - '@tjalve/*'
+  - 'hono@4.13.26'
 overrides:
   '@tjalve/minnex-facts': file:vendor/tjalve-minnex-facts-0.1.0.tgz
   '@tjalve/minnex-schema': file:vendor/tjalve-minnex-schema-0.4.0.tgz
