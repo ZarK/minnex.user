@@ -5,11 +5,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   APP_FOLDERS,
+  MigrationSnapshot,
   MinnexPathsError,
+  STORAGE_CONTRACT_FORMAT,
   appHomeVariable,
   isAppId,
   markPacksFolder,
   minnexPaths,
+  readSqliteFileMeta,
+  readStorageContractSync,
+  resolveBackupTargets,
 } from "@tjalve/minnex-storage";
 import {
   FORWARDED_PREFIX_HEADER,
@@ -20,6 +25,7 @@ import {
 } from "@tjalve/minnex-surfaces";
 import { afterEach, describe, expect, it } from "vitest";
 import { VERSION } from "../src/app.js";
+import { APP, DB_FILE, openDb } from "../src/db.js";
 // @ts-expect-error scripts/bundle.mjs is a plain ESM build script without declaration files.
 import { bundleApp } from "../scripts/bundle.mjs";
 
@@ -230,6 +236,7 @@ describe("CI packaging workflow", () => {
 
     const ciWorkflow = fs.readFileSync(path.join(REPO, ".github", "workflows", "ci.yml"), "utf8");
     expect(ciWorkflow).toContain("ZarK/minnex.core/.github/workflows/reusable-ci.yml@");
+    expect(ciWorkflow).toMatch(/^\s*dep-check:\s*true\s*$/m);
     const ciUsesMatches = [...ciWorkflow.matchAll(/uses:\s*([^\s#]+)/g)].map((m) => m[1] ?? "");
     expect(ciUsesMatches).toHaveLength(1);
     for (const ref of ciUsesMatches) {
@@ -305,6 +312,49 @@ describe("synced storage and surfaces packages", () => {
     expect(
       checkForwardedPrefix({ headers: { [FORWARDED_PREFIX_HEADER]: "/user" }, remoteAddress: "198.51.100.10" }, "user")?.code,
     ).toBe("forbidden");
+  });
+
+  it("validates storage-contract.json against user.db and creates a MigrationSnapshot on scratch storage", async () => {
+    const contract = readStorageContractSync(path.join(REPO, "storage-contract.json"));
+    expect(contract).toEqual({
+      format: STORAGE_CONTRACT_FORMAT,
+      app: APP,
+      dataSchemaVersion: 1,
+      sqliteDatabases: [{ path: DB_FILE, userVersion: 0 }],
+      noteFormatVersion: 0,
+      backupGlobs: [DB_FILE],
+      excludeGlobs: [".backups/**"],
+    });
+
+    const scratch = makeTempDir("minnex-user-storage-contract-");
+    const dataDir = path.join(scratch, "data");
+    const dbPath = path.join(dataDir, DB_FILE);
+    const { db } = openDb(dbPath);
+    try {
+      const row = db.get<{ user_version: number }>("PRAGMA user_version");
+      expect(Number(row?.user_version)).toBe(contract.sqliteDatabases[0]!.userVersion);
+    } finally {
+      db.close();
+    }
+
+    const meta = await readSqliteFileMeta(dbPath);
+    expect(meta).not.toBeNull();
+    expect(meta!.userVersion).toBe(contract.sqliteDatabases[0]!.userVersion);
+
+    const targets = await resolveBackupTargets(dataDir, contract);
+    expect(targets.map((t) => ({ path: t.relativePath, kind: t.kind }))).toEqual([{ path: DB_FILE, kind: "sqlite" }]);
+
+    const snap = await MigrationSnapshot.create({
+      app: APP,
+      dataDir,
+      contract,
+      fromVersion: VERSION,
+      toVersion: VERSION,
+    });
+    expect(snap.manifest.files.map((f) => ({ path: f.relativePath, kind: f.kind }))).toEqual([
+      { path: DB_FILE, kind: "sqlite" },
+    ]);
+    expect(snap.manifest.files[0]!.sqliteMeta?.userVersion).toBe(0);
   });
 });
 
