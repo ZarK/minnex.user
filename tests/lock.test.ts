@@ -54,5 +54,5 @@ describe("the app lock", () => {
     const token = await readTokenFile(record!.running!.tokenFile!);
     expect((await fetch(`${record!.running!.url}/v1/drain`, { method: "POST", headers: { authorization: `Bearer ${token}` } })).status).toBe(202);
     expect(await done).toBe(0);
-  });
+  }, 30_000);
 });

@@ -37,6 +37,9 @@ importers:
       '@types/node':
         specifier: 24.13.3
         version: 24.13.3
+      rolldown:
+        specifier: 1.4.0
+        version: 1.4.0
       typescript:
         specifier: 5.9.2
         version: 5.9.2

@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@types/node": "24.13.3",
+    "rolldown": "1.4.0",
     "typescript": "5.9.2",
     "vitest": "4.1.12"
   }
