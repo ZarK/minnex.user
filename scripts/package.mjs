@@ -4,7 +4,8 @@
 //   <out>/minnex-user-<version>-<target>/
 //     service.json             { format: minnex.service/1, app: user, version, command, args: [app/dist/bin.js, serve] }
 //     minnex-user(.exe)        the pinned Node.js runtime of packaging/runtime.json, under the name of the service
-//     app/                     the built User: package.json, dist/, the production node_modules (no links), LICENSE
+//     THIRD-PARTY-NOTICES.md   licenses and copyright notices of every bundled runtime dependency and runtime helper
+//     app/                     package.json, LICENSE, README.md, single bundled dist/bin.js, and migrations/*.sql
 //     licenses/node-LICENSE.txt
 //   <out>/minnex-user-<version>-<target>.tar.gz  the same folder as one archive, with its SHA-256 printed and in
 //                                                <out>/minnex-user-<version>-<target>.json
@@ -20,6 +21,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { bundleApp } from "./bundle.mjs";
 
 let workDir = null;
 let createdFolder = null;
@@ -136,17 +138,18 @@ try {
   requireRegularFile(runtimeBinary, `The archive file ${path.relative(work, runtimeBinary)}`);
   requireRegularFile(runtimeLicense, `The archive file ${path.relative(work, runtimeLicense)}`);
 
-  // 3. The production dependencies, flat (no links), from the lockfile, without install scripts.
+  // 3. Stage the production dependencies from the lockfile (flat, no install scripts) and bundle into one JS file.
   const stage = path.join(work, "app");
   fs.mkdirSync(stage);
   for (const file of ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".npmrc"]) fs.copyFileSync(path.join(repo, file), path.join(stage, file));
   copyTree(path.join(repo, "vendor"), path.join(stage, "vendor"));
+  copyTree(path.join(repo, "dist"), path.join(stage, "dist"));
   // pnpm on Windows is a command script, which runs through cmd.exe; the arguments are fixed.
   const pnpmArgs = ["install", "--prod", "--frozen-lockfile", "--ignore-scripts", "--config.node-linker=hoisted", "--config.confirmModulesPurge=false"];
   if (process.platform === "win32") run(process.env.ComSpec ?? "cmd.exe", ["/d", "/s", "/c", "pnpm", ...pnpmArgs], { cwd: stage });
   else run("pnpm", pnpmArgs, { cwd: stage });
 
-  // 4. The installed copy.
+  // 4. The installed copy: pinned Node.js runtime + single bundled app/dist/bin.js + migrations + license notices.
   const command = windows ? "minnex-user.exe" : "minnex-user";
   fs.mkdirSync(folder, { recursive: true });
   createdFolder = folder;
@@ -156,12 +159,17 @@ try {
   fs.copyFileSync(runtimeLicense, path.join(folder, "licenses", "node-LICENSE.txt"));
   const app = path.join(folder, "app");
   fs.mkdirSync(app);
-  const manifest = { name: pkg.name, version, description: pkg.description, private: true, license: pkg.license, type: pkg.type, bin: pkg.bin, dependencies: pkg.dependencies };
-  fs.writeFileSync(path.join(app, "package.json"), JSON.stringify(manifest, null, 2) + "\n");
-  for (const file of ["LICENSE", "README.md"]) fs.copyFileSync(path.join(repo, file), path.join(app, file));
-  copyTree(path.join(repo, "dist"), path.join(app, "dist"));
-  // .bin holds shims and links for a shell; the service needs none of them.
-  copyTree(path.join(stage, "node_modules"), path.join(app, "node_modules"), (p) => path.basename(p) === ".bin" || path.basename(p) === ".modules.yaml" || path.basename(p) === ".pnpm");
+  const bundled = await bundleApp({
+    stageDir: stage,
+    outAppDir: app,
+    noticesFile: path.join(folder, "THIRD-PARTY-NOTICES.md"),
+    runtimeNodeVersion: runtime.node,
+    pkg,
+    repo,
+  });
+  console.log(
+    `Bundled app/dist/bin.js (${(bundled.bundleBytes / 1024).toFixed(1)} KB, ${bundled.bundledPackages.length} bundled packages, ${bundled.migrationFiles.length} migration file(s))`,
+  );
   const service = { format: "minnex.service/1", app: "user", version, command, args: ["app/dist/bin.js", "serve"] };
   fs.writeFileSync(path.join(folder, "service.json"), JSON.stringify(service, null, 2) + "\n");
 
@@ -194,6 +202,10 @@ try {
     if (about.status !== 0) fail(`The packaged copy does not run: ${about.error?.message ?? (about.stderr || about.stdout)}`);
     const said = JSON.parse(about.stdout);
     if (said.app !== "user" || said.version !== version) fail(`The packaged copy says ${said.app} ${said.version}, not user ${version}.`);
+    const trips = spawnSync(path.join(folder, command), ["app/dist/bin.js", "trips", "--json"], { cwd: folder, encoding: "utf8", env });
+    if (trips.status !== 0) fail(`The packaged copy failed SQLite smoke check: ${trips.error?.message ?? (trips.stderr || trips.stdout)}`);
+    const listed = JSON.parse(trips.stdout);
+    if (!Array.isArray(listed.items)) fail(`The packaged copy returned unexpected trips payload: ${trips.stdout}`);
     console.log(`The packaged copy runs: ${said.name} ${said.version} on Node.js ${runtime.node} for ${target}`);
   } else {
     console.log(`This computer is ${host}, so the ${target} copy is not started here. Check it on ${target}.`);

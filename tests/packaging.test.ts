@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -14,16 +14,21 @@ import {
 import {
   FORWARDED_PREFIX_HEADER,
   checkForwardedPrefix,
+  readAppRecord,
+  readTokenFile,
   surfaceUrls,
 } from "@tjalve/minnex-surfaces";
 import { afterEach, describe, expect, it } from "vitest";
 import { VERSION } from "../src/app.js";
+// @ts-expect-error scripts/bundle.mjs is a plain ESM build script without declaration files.
+import { bundleApp } from "../scripts/bundle.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGE_SCRIPT = path.join(REPO, "scripts", "package.mjs");
 const EXPECTED_TARGETS = ["win-x64", "win-arm64", "osx-arm64", "osx-x64", "linux-x64", "linux-arm64"] as const;
 
 const tempDirs: string[] = [];
+const spawnedChildren: ChildProcess[] = [];
 
 function makeTempDir(prefix: string): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -31,9 +36,16 @@ function makeTempDir(prefix: string): string {
   return dir;
 }
 
-afterEach(() => {
+afterEach(async () => {
+  while (spawnedChildren.length > 0) {
+    const child = spawnedChildren.pop()!;
+    if (child.exitCode === null) {
+      child.kill();
+      await new Promise<void>((resolve) => child.once("exit", () => resolve()));
+    }
+  }
   while (tempDirs.length > 0) {
-    fs.rmSync(tempDirs.pop()!, { recursive: true, force: true });
+    fs.rmSync(tempDirs.pop()!, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   }
 });
 
@@ -294,5 +306,237 @@ describe("synced storage and surfaces packages", () => {
       checkForwardedPrefix({ headers: { [FORWARDED_PREFIX_HEADER]: "/user" }, remoteAddress: "198.51.100.10" }, "user")?.code,
     ).toBe("forbidden");
   });
+});
+
+describe("single-file service bundling", () => {
+  function stageProductionDir(root: string): string {
+    const stage = path.join(root, "stage");
+    fs.mkdirSync(stage, { recursive: true });
+    for (const file of ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".npmrc"]) {
+      fs.copyFileSync(path.join(REPO, file), path.join(stage, file));
+    }
+    fs.cpSync(path.join(REPO, "vendor"), path.join(stage, "vendor"), { recursive: true });
+    fs.cpSync(path.join(REPO, "dist"), path.join(stage, "dist"), { recursive: true });
+    const pnpmArgs = [
+      "install",
+      "--prod",
+      "--frozen-lockfile",
+      "--ignore-scripts",
+      "--config.node-linker=hoisted",
+      "--config.confirmModulesPurge=false",
+    ];
+    const res =
+      process.platform === "win32"
+        ? spawnSync(process.env.ComSpec ?? "cmd.exe", ["/d", "/s", "/c", "pnpm", ...pnpmArgs], { cwd: stage, encoding: "utf8" })
+        : spawnSync("pnpm", pnpmArgs, { cwd: stage, encoding: "utf8" });
+    if (res.status !== 0) {
+      throw new Error(`pnpm prod staging failed (${res.status}):\n${res.stdout}\n${res.stderr}`);
+    }
+    return stage;
+  }
+
+  function makeScratchEnv(scratch: string): NodeJS.ProcessEnv {
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      MINNEX_HOME: path.join(scratch, "home"),
+      MINNEX_ARCHIVE_HOME: path.join(scratch, "archive"),
+      MINNEX_APPS_DIR: path.join(scratch, "apps"),
+      MINNEX_PACKS_DIR: path.join(scratch, "packs"),
+      MINNEX_LOCAL_ROOT: path.join(scratch, "local-root"),
+      MINNEX_SERVICES_DIR: path.join(scratch, "services"),
+      LOCALAPPDATA: path.join(scratch, "localappdata"),
+      XDG_DATA_HOME: path.join(scratch, "xdg-data"),
+      XDG_STATE_HOME: path.join(scratch, "xdg-state"),
+      XDG_CACHE_HOME: path.join(scratch, "xdg-cache"),
+      HOME: path.join(scratch, "userhome"),
+      USERPROFILE: path.join(scratch, "userhome"),
+    };
+    delete env.MINNEX_USER_HOME;
+    delete env.MINNEX_USER_IDLE_EXIT;
+    return env;
+  }
+
+  it("bundles app/dist/bin.js without node_modules, emits deterministic notices, and passes CLI/HTTP/MCP checks", async () => {
+    expect(fs.existsSync(path.join(REPO, "dist", "bin.js")), "run pnpm build first").toBe(true);
+    const root = makeTempDir("minnex-user-bundle-");
+    const stage = stageProductionDir(root);
+    const pkg = JSON.parse(fs.readFileSync(path.join(REPO, "package.json"), "utf8")) as Record<string, unknown>;
+
+    const outA = path.join(root, "out-a");
+    const outB = path.join(root, "out-b");
+    const resA = await bundleApp({
+      stageDir: stage,
+      outAppDir: path.join(outA, "app"),
+      noticesFile: path.join(outA, "THIRD-PARTY-NOTICES.md"),
+      runtimeNodeVersion: "24.21.0",
+      pkg,
+      repo: REPO,
+    });
+    const resB = await bundleApp({
+      stageDir: stage,
+      outAppDir: path.join(outB, "app"),
+      noticesFile: path.join(outB, "THIRD-PARTY-NOTICES.md"),
+      runtimeNodeVersion: "24.21.0",
+      pkg,
+      repo: REPO,
+    });
+
+    // Single bundled JS file, zero node_modules, SQL migration present, deterministic notices.
+    expect(fs.existsSync(path.join(outA, "app", "node_modules"))).toBe(false);
+    expect(fs.readdirSync(path.join(outA, "app", "dist"))).toEqual(["bin.js"]);
+    expect(fs.readdirSync(path.join(outA, "app", "migrations"))).toEqual(["0001_facts.sql"]);
+    expect(resA.migrationFiles).toEqual(["0001_facts.sql"]);
+    expect(resA.bundledPackages.some((p: { name: string }) => p.name === "zod")).toBe(true);
+    expect(resA.bundledPackages.some((p: { name: string }) => p.name === "@modelcontextprotocol/sdk")).toBe(true);
+    expect(resA.bundledPackages.some((p: { name: string }) => p.name === "@tjalve/minnex-facts")).toBe(true);
+
+    const noticesA = fs.readFileSync(path.join(outA, "THIRD-PARTY-NOTICES.md"), "utf8");
+    const noticesB = fs.readFileSync(path.join(outB, "THIRD-PARTY-NOTICES.md"), "utf8");
+    expect(noticesA).toBe(noticesB);
+    expect(noticesA).toContain("| zod | 4.6.7 | MIT |");
+    expect(noticesA).toContain("| @modelcontextprotocol/sdk | 1.32.1 | MIT |");
+    expect(noticesA).toContain("| @tjalve/minnex-facts | 0.1.0 | MIT |");
+    expect(noticesA).toContain("| rolldown |");
+    expect(noticesA).toContain("licenses/node-LICENSE.txt");
+
+    // End-to-end execution strictly from the temp folder (no ancestor node_modules).
+    const bundledBin = path.join(outA, "app", "dist", "bin.js");
+    const scratch = path.join(root, "scratch");
+    const env = makeScratchEnv(scratch);
+
+    const about = spawnSync(process.execPath, [bundledBin, "about", "--json"], { cwd: outA, env, encoding: "utf8" });
+    expect(about.status).toBe(0);
+    expect(JSON.parse(about.stdout)).toMatchObject({ app: "user", version: VERSION });
+
+    const writeRes = spawnSync(
+      process.execPath,
+      [bundledBin, "claims", "write", path.join(REPO, "scripts", "proof", "photos-trips-1.json"), "--json"],
+      { cwd: outA, env, encoding: "utf8" },
+    );
+    expect(writeRes.status).toBe(0);
+
+    const tripsRes = spawnSync(process.execPath, [bundledBin, "trips", "--from", "2025-05-01", "--to", "2025-05-31", "--json"], {
+      cwd: outA,
+      env,
+      encoding: "utf8",
+    });
+    expect(tripsRes.status).toBe(0);
+    const trips = JSON.parse(tripsRes.stdout) as { items: Array<{ id: string; fields: { title: string } }> };
+    expect(trips.items).toHaveLength(1);
+    expect(trips.items[0]!.fields.title).toBe("Lisbon");
+
+    // HTTP serve + /health + authenticated API + /v1/drain.
+    const child = spawn(process.execPath, [bundledBin, "serve", "--idle-exit", "0"], {
+      cwd: outA,
+      env,
+      stdio: ["ignore", "pipe", "pipe"],
+      windowsHide: true,
+    });
+    spawnedChildren.push(child);
+    const exited = new Promise<number | null>((resolve) => child.once("exit", resolve));
+    let record = null;
+    for (let i = 0; i < 100; i++) {
+      record = await readAppRecord("user", { apps: env.MINNEX_APPS_DIR! });
+      if (record?.running?.pid === child.pid) break;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    expect(record?.running?.pid).toBe(child.pid);
+    const health = await fetch(`${record!.running!.url}/health`);
+    expect(health.status).toBe(200);
+    expect(await health.json()).toEqual({ status: "ok", app: "user", version: VERSION });
+
+    const token = await readTokenFile(record!.running!.tokenFile!);
+    const apiRes = await fetch(`${record!.running!.url}/api/v1/user.trips.list`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: "2025-05-01", to: "2025-05-31" }),
+    });
+    expect(apiRes.status).toBe(200);
+    expect(((await apiRes.json()) as { items: unknown[] }).items).toHaveLength(1);
+
+    // Stdio MCP smoke check over JSON-RPC on stdin/stdout.
+    const mcpProc = spawn(process.execPath, [bundledBin, "mcp"], {
+      cwd: outA,
+      env,
+      stdio: ["pipe", "pipe", "pipe"],
+      windowsHide: true,
+    });
+    spawnedChildren.push(mcpProc);
+    const responses = new Map<number, Record<string, unknown>>();
+    const waiters = new Map<number, (msg: Record<string, unknown>) => void>();
+    let buf = "";
+    mcpProc.stdout!.on("data", (chunk: Buffer) => {
+      buf += chunk.toString("utf8");
+      for (let nl = buf.indexOf("\n"); nl !== -1; nl = buf.indexOf("\n")) {
+        const line = buf.slice(0, nl).trim();
+        buf = buf.slice(nl + 1);
+        if (!line) continue;
+        const msg = JSON.parse(line) as Record<string, unknown>;
+        if (typeof msg.id === "number") {
+          const resolve = waiters.get(msg.id);
+          if (resolve) {
+            waiters.delete(msg.id);
+            resolve(msg);
+          } else {
+            responses.set(msg.id, msg);
+          }
+        }
+      }
+    });
+    const rpc = (id: number, method: string, params: Record<string, unknown> = {}) => {
+      const promise = new Promise<Record<string, unknown>>((resolve) => {
+        const existing = responses.get(id);
+        if (existing) resolve(existing);
+        else waiters.set(id, resolve);
+      });
+      mcpProc.stdin!.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n");
+      return promise;
+    };
+    const init = await rpc(1, "initialize", {
+      protocolVersion: "2024-11-05",
+      capabilities: {},
+      clientInfo: { name: "packaging-test", version: "1.0.0" },
+    });
+    expect((init.result as { serverInfo: { name: string; version: string } }).serverInfo).toMatchObject({
+      name: "minnex-user",
+      version: VERSION,
+    });
+    mcpProc.stdin!.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
+    const toolsMsg = await rpc(2, "tools/list");
+    const tools = (toolsMsg.result as { tools: Array<{ name: string }> }).tools;
+    expect(tools).toHaveLength(20);
+    expect(tools.some((t) => t.name === "user_claims_write")).toBe(false);
+    const callMsg = await rpc(3, "tools/call", {
+      name: "user_trips_list",
+      arguments: { from: "2025-05-01", to: "2025-05-31" },
+    });
+    const callPayload = JSON.parse(
+      ((callMsg.result as { content: Array<{ text: string }> }).content[0]!).text,
+    ) as { items: Array<{ fields: { title: string } }> };
+    expect(callPayload.items).toHaveLength(1);
+    expect(callPayload.items[0]!.fields.title).toBe("Lisbon");
+    mcpProc.stdin!.end();
+    await new Promise<void>((resolve) => mcpProc.once("exit", () => resolve()));
+
+    const drainRes = await fetch(`${record!.running!.url}/v1/drain`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(drainRes.status).toBe(202);
+    expect(await exited).toBe(0);
+
+    // Negative case: missing license file in a bundled dependency fails closed.
+    fs.rmSync(path.join(stage, "node_modules", "zod", "LICENSE"));
+    await expect(
+      bundleApp({
+        stageDir: stage,
+        outAppDir: path.join(root, "out-fail", "app"),
+        noticesFile: path.join(root, "out-fail", "THIRD-PARTY-NOTICES.md"),
+        runtimeNodeVersion: "24.21.0",
+        pkg,
+        repo: REPO,
+      }),
+    ).rejects.toThrow(/has no LICENSE or NOTICE file/);
+  }, 30_000);
 });
 

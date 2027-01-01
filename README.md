@@ -61,10 +61,11 @@ The command is `minnex-user` (`node dist/bin.js` in this folder).
 
 ```
 minnex-user-<version>-<target>/
-  service.json          {"format": "minnex.service/1", "app": "user", "version", "command": "minnex-user.exe", "args": ["app/dist/bin.js", "serve"]}
-  minnex-user.exe       the pinned Node.js runtime, under the name of the service (minnex-user on macOS and Linux)
-  app/                  the built Minnex User with its production dependencies, without links
-  licenses/             the Node.js license
+  service.json            {"format": "minnex.service/1", "app": "user", "version", "command": "minnex-user.exe", "args": ["app/dist/bin.js", "serve"]}
+  minnex-user.exe         the pinned Node.js runtime, under the name of the service (minnex-user on macOS and Linux)
+  THIRD-PARTY-NOTICES.md  third-party notices and license texts for every bundled runtime dependency
+  app/                    package.json, LICENSE, README.md, single bundled dist/bin.js, and migrations/ (no node_modules, no links)
+  licenses/               the Node.js license
 ```
 
 The script also writes the folder as one `.tar.gz` with its SHA-256. The runtime is pinned in `packaging/runtime.json`: Node.js 24.21.0, each archive checked against its SHA-256 before use. Minnex User uses the SQLite that is built into Node.js (`node:sqlite`), so a packaged copy has no native module to build for each runtime.
