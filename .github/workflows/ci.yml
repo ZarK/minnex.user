@@ -17,7 +17,7 @@ concurrency:
 jobs:
   ci:
     # The Minnex CI from minnex.core, pinned by commit SHA; its tools come from the same commit.
-    uses: ZarK/minnex.core/.github/workflows/reusable-ci.yml@d03a1d60d306486b8db48a7f81b37fa6b235f56a
+    uses: ZarK/minnex.core/.github/workflows/reusable-ci.yml@bc6f52c0bde67ecd04df144154f74d42455ac969
     permissions:
       contents: read
     with:
@@ -28,3 +28,4 @@ jobs:
       test: pnpm test
       surfaces-app: user
       surfaces-start: node dist/bin.js serve
+      dep-check: true

@@ -2,7 +2,12 @@ packages:
   - '.'
 saveExact: true
 ignoreScripts: true
-minimumReleaseAge: 20160
+minimumReleaseAge: 10080
+minimumReleaseAgeStrict: true
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+strictDepBuilds: true
+verifyDepsBeforeRun: error
 minimumReleaseAgeExclude:
   - '@tjalve/*'
 overrides:

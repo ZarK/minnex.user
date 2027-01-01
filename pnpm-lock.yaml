@@ -179,18 +179,18 @@ packages:
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
   '@tjalve/minnex-facts@file:vendor/tjalve-minnex-facts-0.1.0.tgz':
-    resolution: {integrity: sha512-1cJw1IquBml1muKQ+vUDqpulchHQ5doaU1106cDhg44V7xcwe6mDz6wR+upj9x5eh0hy3c7u6CfjilEEnMtUCQ==, tarball: file:vendor/tjalve-minnex-facts-0.1.0.tgz}
+    resolution: {integrity: sha512-BawcXflFjog8yEv8y3gzDoTR0lD/O3VREEefaWhNpSXZdfCT/BxSCQ61Vcpc4n16I6szEty3PdoEoj6mIiV1Xg==, tarball: file:vendor/tjalve-minnex-facts-0.1.0.tgz}
     version: 0.1.0
     engines: {node: '>=22.13'}
     hasBin: true
 
   '@tjalve/minnex-schema@file:vendor/tjalve-minnex-schema-0.4.0.tgz':
-    resolution: {integrity: sha512-da09DNQpuTSru7OL7eGke8RpjC3M9t3u5JgEtW6hiBrLhBwN0SlJZdU1XVByUmZPgXpXIGiNbqNiLEA9QZE40Q==, tarball: file:vendor/tjalve-minnex-schema-0.4.0.tgz}
+    resolution: {integrity: sha512-QrHdauHFRezKzFm2BRb2FO+4+/eFvDQblkRg/z/6+RPdaZhQEPVILvU4APO2rvKPHwXYSkogdn7Gsm2yHidUZQ==, tarball: file:vendor/tjalve-minnex-schema-0.4.0.tgz}
     version: 0.4.0
     engines: {node: '>=22.13'}
 
   '@tjalve/minnex-sqlite@file:vendor/tjalve-minnex-sqlite-0.1.1.tgz':
-    resolution: {integrity: sha512-ntr7+Y2XLlvxvBKGXIUB6UnTytxMg1eygdAUJXS+dTpUJt/uveBLl6fiFy2p5Yesm4/9hH/cEY+d7j9vn3w/LQ==, tarball: file:vendor/tjalve-minnex-sqlite-0.1.1.tgz}
+    resolution: {integrity: sha512-U39jr64nW4UVuAWGGp1ZhBWvC+bQbd9EhZAY3/TR/WkvKjrrfAdTWJcGQQvjDCvQFKRBEnoV9DFAxAgv1lH2Kg==, tarball: file:vendor/tjalve-minnex-sqlite-0.1.1.tgz}
     version: 0.1.1
     engines: {node: '>=22.13'}
     peerDependencies:
@@ -200,12 +200,12 @@ packages:
         optional: true
 
   '@tjalve/minnex-storage@file:vendor/tjalve-minnex-storage-1.0.0.tgz':
-    resolution: {integrity: sha512-5oDikN2B7vIfHHo4RGvVJYqcP6caWR7wqTHu1/0SZYc2ou+z2UqEiUHyZcs89WXxyTL19/OGZLzK/tiJOaN6MQ==, tarball: file:vendor/tjalve-minnex-storage-1.0.0.tgz}
+    resolution: {integrity: sha512-FkHanmXHjRQkeosZi0IUdXR1nt9hOShABHW83egNntWtrh9EwvqryJIwiTDnHc+Nj/k/TpYyQ44uDbUQBn/Kgw==, tarball: file:vendor/tjalve-minnex-storage-1.0.0.tgz}
     version: 1.0.0
     engines: {node: '>=22.13'}
 
   '@tjalve/minnex-surfaces@file:vendor/tjalve-minnex-surfaces-0.1.0.tgz':
-    resolution: {integrity: sha512-nvbS84lJh+1HzY1+2kGC+B2ZBuD16K1qPAaTAcmu0TSHuXnGPrjqScgNNQa1q3R5o+3mc3RKcz6x07aXDRhTaw==, tarball: file:vendor/tjalve-minnex-surfaces-0.1.0.tgz}
+    resolution: {integrity: sha512-YBD+miaE6H2wUVqSCxu7grwWRcNhlgjKU6u2ApZOeqyRGeqIsJyt1ZGE+Gy1ffSR0hul+zfoxPebHc16Zcb8nw==, tarball: file:vendor/tjalve-minnex-surfaces-0.1.0.tgz}
     version: 0.1.0
     engines: {node: '>=22.13'}
     hasBin: true
