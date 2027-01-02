@@ -355,6 +355,77 @@ describe("synced storage and surfaces packages", () => {
       { path: DB_FILE, kind: "sqlite" },
     ]);
     expect(snap.manifest.files[0]!.sqliteMeta?.userVersion).toBe(0);
+    expect(snap.manifest.contract).toEqual(contract);
+    expect(snap.manifest.preMigrationInventory).toEqual({
+      files: [DB_FILE],
+      dirs: [],
+    });
+  });
+
+  it("records whole-state preMigrationInventory and protects control paths across snapshot and rollback", async () => {
+    const contract = readStorageContractSync(path.join(REPO, "storage-contract.json"));
+    const scratch = makeTempDir("minnex-user-storage-rollback-");
+    const dataDir = path.join(scratch, "data");
+    const stateDir = path.join(dataDir, ".state");
+    const logsDir = path.join(dataDir, ".logs");
+    fs.mkdirSync(stateDir, { recursive: true });
+    fs.mkdirSync(logsDir, { recursive: true });
+
+    const dbPath = path.join(dataDir, DB_FILE);
+    const { db } = openDb(dbPath);
+    db.close();
+
+    // Seed protected control files in co-located stateDir/logsDir and reserved root control paths.
+    const rootJournal = path.join(dataDir, "migration-journal.json");
+    const rootLock = path.join(dataDir, "migration.lock");
+    const stateControl = path.join(stateDir, "migration-journal.json");
+    const logControl = path.join(logsDir, "migration-rollback.log");
+    fs.writeFileSync(rootJournal, '{"keep":"root-journal"}');
+    fs.writeFileSync(rootLock, '{"keep":"root-lock"}');
+    fs.writeFileSync(stateControl, '{"keep":"state-journal"}');
+    fs.writeFileSync(logControl, "pre-rollback-log\n");
+
+    const snap = await MigrationSnapshot.create({
+      app: APP,
+      dataDir,
+      contract,
+      fromVersion: VERSION,
+      toVersion: VERSION,
+      stateDir,
+      logsDir,
+    });
+    expect(snap.manifest.preMigrationInventory).toEqual({
+      files: [DB_FILE],
+      dirs: [],
+    });
+
+    // Simulate extraneous artifacts left behind by an aborted migration plus a fresh rollback log.
+    const extraneousFile = path.join(dataDir, "aborted-migration.tmp");
+    const extraneousDir = path.join(dataDir, "aborted-stage");
+    const postRollbackLog = path.join(logsDir, "post-failure.log");
+    fs.writeFileSync(extraneousFile, "stale");
+    fs.mkdirSync(extraneousDir, { recursive: true });
+    fs.writeFileSync(path.join(extraneousDir, "partial.json"), "{}");
+    fs.writeFileSync(postRollbackLog, "rollback-entry\n");
+
+    const restored = await MigrationSnapshot.restore({
+      dataDir,
+      snapshotDir: snap.snapshotDir,
+      contract,
+      stateDir,
+      logsDir,
+    });
+    expect(restored.restoredFiles).toEqual([DB_FILE]);
+    expect(fs.existsSync(extraneousFile)).toBe(false);
+    expect(fs.existsSync(extraneousDir)).toBe(false);
+    expect(fs.readFileSync(rootJournal, "utf8")).toBe('{"keep":"root-journal"}');
+    expect(fs.readFileSync(rootLock, "utf8")).toBe('{"keep":"root-lock"}');
+    expect(fs.readFileSync(stateControl, "utf8")).toBe('{"keep":"state-journal"}');
+    expect(fs.readFileSync(logControl, "utf8")).toBe("pre-rollback-log\n");
+    expect(fs.readFileSync(postRollbackLog, "utf8")).toBe("rollback-entry\n");
+
+    const metaAfter = await readSqliteFileMeta(dbPath);
+    expect(metaAfter?.userVersion).toBe(0);
   });
 });
 

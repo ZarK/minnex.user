@@ -200,7 +200,7 @@ packages:
         optional: true
 
   '@tjalve/minnex-storage@file:vendor/tjalve-minnex-storage-1.0.0.tgz':
-    resolution: {integrity: sha512-FkHanmXHjRQkeosZi0IUdXR1nt9hOShABHW83egNntWtrh9EwvqryJIwiTDnHc+Nj/k/TpYyQ44uDbUQBn/Kgw==, tarball: file:vendor/tjalve-minnex-storage-1.0.0.tgz}
+    resolution: {integrity: sha512-UaLT1O7VOH5Nb09aE2IIPv9blVgX9x6FmeNs+vyNPa2NDGFEOReB6Z41PM7tzPsIRnbWs+cnAzoEX2/ZY1N1hg==, tarball: file:vendor/tjalve-minnex-storage-1.0.0.tgz}
     version: 1.0.0
     engines: {node: '>=22.13'}
 
