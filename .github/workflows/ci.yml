@@ -17,7 +17,7 @@ concurrency:
 jobs:
   ci:
     # The Minnex CI from minnex.core, pinned by commit SHA; its tools come from the same commit.
-    uses: ZarK/minnex.core/.github/workflows/reusable-ci.yml@e1542981d521f64f79d110cf7873b1e36208b425
+    uses: ZarK/minnex.core/.github/workflows/reusable-ci.yml@415dbc297418efd663c8a58ee555f2b1b3c71770
     permissions:
       contents: read
     with:
